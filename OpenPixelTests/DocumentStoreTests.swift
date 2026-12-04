@@ -20,7 +20,7 @@ final class DocumentStoreTests: XCTestCase {
         await store.flush()
         XCTAssertFalse(store.items.contains { $0.id == id }, "no card for a deleted sprite")
         XCTAssertTrue(store.items.contains { $0.id == other })
-        try await Task.sleep(for: .milliseconds(100))
+        // `flush` waited for the removal too: no file to read back.
         store.reload()
         XCTAssertFalse(store.items.contains { $0.id == id }, "and no file either")
     }

@@ -442,14 +442,16 @@ final class DocumentStore {
 
     /// Deleting forgets the sprite's pending card too, or the next `flush`
     /// would bring a card back for a file that's gone. A save still running
-    /// is let finish and its file removed after it.
+    /// is let finish and its file removed after it. The removal is queued
+    /// like a save, so `flush` waits for it: otherwise a `reload` right after
+    /// could still find the file and bring the deleted sprite back.
     func delete(_ id: UUID) throws {
         pendingFiles[id] = nil
         items.removeAll { $0.id == id }
         if folderOf.removeValue(forKey: id) != nil { try? saveFolders() }
         let url = url(for: id)
-        if let pending = pendingSaves.removeValue(forKey: id) {
-            Task {
+        if let pending = pendingSaves[id] {
+            pendingSaves[id] = Task.detached(priority: .utility) {
                 await pending.value
                 try? FileManager.default.removeItem(at: url)
             }
